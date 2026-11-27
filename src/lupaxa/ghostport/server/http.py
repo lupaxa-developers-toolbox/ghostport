@@ -67,13 +67,7 @@ class ApiHandler(BaseHTTPRequestHandler):
             return
         payload = self.rfile.read(length) if length else b""
         parts = urlsplit(self.path)
-        incoming = Incoming(
-            method=self.command,
-            path=parts.path,
-            query=parse_qs(parts.query, keep_blank_values=True),
-            headers={key: value for key, value in self.headers.items()},
-            body=payload,
-        )
+        incoming = Incoming(method=self.command, path=parts.path, query=parse_qs(parts.query, keep_blank_values=True), headers={key: value for key, value in self.headers.items()}, body=payload)
         outgoing = self.server.engine.handle(incoming)
         self._write(outgoing.status, outgoing.headers, outgoing.body)
 

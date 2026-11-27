@@ -8,16 +8,7 @@ from typing import Any
 from lupaxa.ghostport.config.includes import find_project, read_document, resolve_include
 from lupaxa.ghostport.config.models import CollectionDef, ResolvedProject, StateDef, ValueDef
 from lupaxa.ghostport.config.resolver import assemble
-from lupaxa.ghostport.config.validator import (
-    parse_api,
-    parse_management,
-    parse_routes,
-    parse_runtime,
-    parse_scenarios,
-    parse_server,
-    parse_state,
-    unknown,
-)
+from lupaxa.ghostport.config.validator import parse_api, parse_management, parse_routes, parse_runtime, parse_scenarios, parse_server, parse_state, unknown
 from lupaxa.ghostport.errors import ConfigError
 
 
@@ -36,12 +27,7 @@ def load_project(source: Path | str) -> ResolvedProject:
     return project
 
 
-def _combine(
-    document: dict[str, Any],
-    root_file: Path,
-    project_root: Path,
-    errors: list[str],
-) -> ResolvedProject | None:
+def _combine(document: dict[str, Any], root_file: Path, project_root: Path, errors: list[str]) -> ResolvedProject | None:
     unknown(
         document,
         {
@@ -69,16 +55,7 @@ def _combine(
     routes = parse_routes(document.get("routes"), f"{root_file.name}:routes", errors, 0)
     scenarios = parse_scenarios(document.get("scenarios"), f"{root_file.name}:scenarios", errors)
     collections, values = parse_state(document.get("state"), f"{root_file.name}:state", errors)
-    _includes(
-        document.get("include"),
-        project_root,
-        root_file.name,
-        routes,
-        scenarios,
-        collections,
-        values,
-        errors,
-    )
+    _includes(document.get("include"), project_root, root_file.name, routes, scenarios, collections, values, errors)
     _duplicate_state(collections, values, errors)
     return assemble(
         version=int(version) if version == 1 else 1,
@@ -94,16 +71,7 @@ def _combine(
     )
 
 
-def _includes(
-    raw: Any,
-    root: Path,
-    where: str,
-    routes: list[Any],
-    scenarios: list[Any],
-    collections: list[CollectionDef],
-    values: list[ValueDef],
-    errors: list[str],
-) -> None:
+def _includes(raw: Any, root: Path, where: str, routes: list[Any], scenarios: list[Any], collections: list[CollectionDef], values: list[ValueDef], errors: list[str]) -> None:
     if raw is None:
         return
     if not isinstance(raw, dict):
@@ -137,28 +105,18 @@ def _includes(
                 errors.append(f"{label}: included files cannot include other files.")
             if kind == "routes":
                 unknown(document, {"routes"}, label, errors)
-                routes.extend(
-                    parse_routes(document.get("routes"), f"{label}:routes", errors, len(routes))
-                )
+                routes.extend(parse_routes(document.get("routes"), f"{label}:routes", errors, len(routes)))
             elif kind == "scenarios":
                 unknown(document, {"scenarios"}, label, errors)
-                scenarios.extend(
-                    parse_scenarios(document.get("scenarios"), f"{label}:scenarios", errors)
-                )
+                scenarios.extend(parse_scenarios(document.get("scenarios"), f"{label}:scenarios", errors))
             else:
                 unknown(document, {"state"}, label, errors)
-                more_collections, more_values = parse_state(
-                    document.get("state"),
-                    f"{label}:state",
-                    errors,
-                )
+                more_collections, more_values = parse_state(document.get("state"), f"{label}:state", errors)
                 collections.extend(more_collections)
                 values.extend(more_values)
 
 
-def _duplicate_state(
-    collections: list[CollectionDef], values: list[ValueDef], errors: list[str]
-) -> None:
+def _duplicate_state(collections: list[CollectionDef], values: list[ValueDef], errors: list[str]) -> None:
     seen: set[str] = set()
     for name in [item.name for item in collections] + [item.name for item in values]:
         if name in seen:

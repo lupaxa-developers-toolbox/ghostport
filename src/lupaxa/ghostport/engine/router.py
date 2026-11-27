@@ -21,13 +21,7 @@ def compile_routes(routes: tuple[RouteDef, ...]) -> tuple[CompiledRoute, ...]:
     return tuple(sorted(compiled, key=lambda item: (-item.route.priority, item.route.index)))
 
 
-def match_route(
-    routes: tuple[CompiledRoute, ...],
-    method: str,
-    path: str,
-    query: dict[str, list[str]],
-    headers: dict[str, str],
-) -> tuple[RouteDef, dict[str, str]] | None:
+def match_route(routes: tuple[CompiledRoute, ...], method: str, path: str, query: dict[str, list[str]], headers: dict[str, str]) -> tuple[RouteDef, dict[str, str]] | None:
     for item in routes:
         if item.route.method != method.upper():
             continue

@@ -20,10 +20,7 @@ class SqliteStore:
         self._initial = state
         self._lock = threading.RLock()
         self._conn = sqlite3.connect(path, check_same_thread=False)
-        self._conn.execute(
-            "CREATE TABLE IF NOT EXISTS records (collection TEXT, key TEXT, body TEXT, "
-            "position INTEGER, PRIMARY KEY (collection, key))"
-        )
+        self._conn.execute("CREATE TABLE IF NOT EXISTS records (collection TEXT, key TEXT, body TEXT, position INTEGER, PRIMARY KEY (collection, key))")
         self._conn.execute("CREATE TABLE IF NOT EXISTS values_ (name TEXT PRIMARY KEY, body TEXT)")
         self._conn.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)")
         seeded = self._conn.execute("SELECT value FROM meta WHERE key = 'seeded'").fetchone()
@@ -45,31 +42,19 @@ class SqliteStore:
 
     def list_records(self, name: str) -> list[dict[str, Any]]:
         with self._lock:
-            rows = self._conn.execute(
-                "SELECT body FROM records WHERE collection = ? ORDER BY position",
-                (name,),
-            ).fetchall()
+            rows = self._conn.execute("SELECT body FROM records WHERE collection = ? ORDER BY position", (name,)).fetchall()
         return [json.loads(row[0]) for row in rows]
 
     def get_record(self, name: str, key: str) -> dict[str, Any] | None:
         with self._lock:
-            row = self._conn.execute(
-                "SELECT body FROM records WHERE collection = ? AND key = ?",
-                (name, key),
-            ).fetchone()
+            row = self._conn.execute("SELECT body FROM records WHERE collection = ? AND key = ?", (name, key)).fetchone()
         return None if row is None else json.loads(row[0])
 
     def create_record(self, name: str, record: dict[str, Any]) -> None:
         with self._lock:
             field = self._field(name)
-            position = self._conn.execute(
-                "SELECT COALESCE(MAX(position), -1) + 1 FROM records WHERE collection = ?",
-                (name,),
-            ).fetchone()
-            self._conn.execute(
-                "INSERT INTO records (collection, key, body, position) VALUES (?, ?, ?, ?)",
-                (name, str(record[field]), json.dumps(record), int(position[0])),
-            )
+            position = self._conn.execute("SELECT COALESCE(MAX(position), -1) + 1 FROM records WHERE collection = ?", (name,)).fetchone()
+            self._conn.execute("INSERT INTO records (collection, key, body, position) VALUES (?, ?, ?, ?)", (name, str(record[field]), json.dumps(record), int(position[0])))
             self._conn.commit()
 
     def replace_record(self, name: str, key: str, record: dict[str, Any]) -> bool:
@@ -80,19 +65,13 @@ class SqliteStore:
             field = self._field(name)
             stored = copy.deepcopy(record)
             stored[field] = current[field]
-            self._conn.execute(
-                "UPDATE records SET body = ? WHERE collection = ? AND key = ?",
-                (json.dumps(stored), name, key),
-            )
+            self._conn.execute("UPDATE records SET body = ? WHERE collection = ? AND key = ?", (json.dumps(stored), name, key))
             self._conn.commit()
             return True
 
     def delete_record(self, name: str, key: str) -> bool:
         with self._lock:
-            cursor = self._conn.execute(
-                "DELETE FROM records WHERE collection = ? AND key = ?",
-                (name, key),
-            )
+            cursor = self._conn.execute("DELETE FROM records WHERE collection = ? AND key = ?", (name, key))
             self._conn.commit()
             return cursor.rowcount > 0
 
@@ -105,20 +84,13 @@ class SqliteStore:
 
     def set_value(self, name: str, value: Any) -> None:
         with self._lock:
-            self._conn.execute(
-                "INSERT INTO values_ (name, body) VALUES (?, ?) "
-                "ON CONFLICT(name) DO UPDATE SET body = excluded.body",
-                (name, json.dumps(value)),
-            )
+            self._conn.execute("INSERT INTO values_ (name, body) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET body = excluded.body", (name, json.dumps(value)))
             self._conn.commit()
 
     def snapshot(self) -> dict[str, Any]:
         body: dict[str, Any] = {}
         with self._lock:
-            names = {
-                row[0]
-                for row in self._conn.execute("SELECT DISTINCT collection FROM records").fetchall()
-            }
+            names = {row[0] for row in self._conn.execute("SELECT DISTINCT collection FROM records").fetchall()}
             for name in self._collection_names():
                 names.add(name)
             for name in names:
@@ -130,15 +102,9 @@ class SqliteStore:
     def _write_initial(self) -> None:
         for collection in self._initial.collections:
             for position, record in enumerate(collection.records):
-                self._conn.execute(
-                    "INSERT INTO records (collection, key, body, position) VALUES (?, ?, ?, ?)",
-                    (collection.name, str(record[collection.key]), json.dumps(record), position),
-                )
+                self._conn.execute("INSERT INTO records (collection, key, body, position) VALUES (?, ?, ?, ?)", (collection.name, str(record[collection.key]), json.dumps(record), position))
         for item in self._initial.values:
-            self._conn.execute(
-                "INSERT INTO values_ (name, body) VALUES (?, ?)",
-                (item.name, json.dumps(item.value)),
-            )
+            self._conn.execute("INSERT INTO values_ (name, body) VALUES (?, ?)", (item.name, json.dumps(item.value)))
 
     def _field(self, name: str) -> str:
         for collection in self._initial.collections:

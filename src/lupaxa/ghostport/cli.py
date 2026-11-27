@@ -112,10 +112,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="ghostport",
-        description="Simulate HTTP APIs from declarative YAML projects.",
-    )
+    parser = argparse.ArgumentParser(prog="ghostport", description="Simulate HTTP APIs from declarative YAML projects.")
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command")
 
@@ -176,10 +173,7 @@ def _parser() -> argparse.ArgumentParser:
 
     sequence = commands.add_parser("sequence", help="Reset response sequences")
     sequence_commands = sequence.add_subparsers(dest="sequence_command", required=True)
-    sequence_reset = sequence_commands.add_parser(
-        "reset",
-        help="Reset one sequence or all sequences",
-    )
+    sequence_reset = sequence_commands.add_parser("reset", help="Reset one sequence or all sequences")
     sequence_reset.add_argument("route", nargs="?")
     sequence_reset.add_argument("--url", default="http://127.0.0.1:8081")
     sequence_reset.set_defaults(handler=cmd_sequence_reset, command="sequence")
@@ -206,14 +200,7 @@ def _parser() -> argparse.ArgumentParser:
 
 def cmd_serve(args: argparse.Namespace) -> int:
     project = load_project(args.project)
-    api, management = start_servers(
-        project,
-        host=args.host,
-        port=args.port,
-        scenario=args.scenario,
-        management_port=args.management_port,
-        verbose=args.verbose,
-    )
+    api, management = start_servers(project, host=args.host, port=args.port, scenario=args.scenario, management_port=args.management_port, verbose=args.verbose)
     host, port = api.server_address[:2]
     print(f"Ghost Port listening on http://{host!s}:{port!s}", file=sys.stderr)
     if management is not None:
@@ -341,9 +328,7 @@ def cmd_history_list(args: argparse.Namespace) -> int:
     entries = request_json(f"{args.url}/history")["entries"]
     for entry in entries:
         route = entry.get("route") or "-"
-        print(
-            f"{entry['request_id']}  {entry['method']} {entry['path']}  {entry['status']}  {route}"
-        )
+        print(f"{entry['request_id']}  {entry['method']} {entry['path']}  {entry['status']}  {route}")
     return 0
 
 

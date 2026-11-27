@@ -18,13 +18,7 @@ def _engine(tmp_path: Path, name: str) -> ApiEngine:
     return ApiEngine(load_project(destination))
 
 
-def _call(
-    engine: ApiEngine,
-    method: str,
-    path: str,
-    body: bytes = b"",
-    headers: dict[str, str] | None = None,
-) -> Incoming:
+def _call(engine: ApiEngine, method: str, path: str, body: bytes = b"", headers: dict[str, str] | None = None) -> Incoming:
     return Incoming(method, path, {}, headers or {}, body)
 
 
@@ -50,13 +44,7 @@ def test_task_board(tmp_path: Path) -> None:
     assert status == 200
     assert board == {"open": True}
     created = b'{"id": "2", "title": "Review samples", "done": false}'
-    status, task = _json(
-        engine,
-        "POST",
-        "/tasks",
-        created,
-        {"Content-Type": "application/json"},
-    )
+    status, task = _json(engine, "POST", "/tasks", created, {"Content-Type": "application/json"})
     assert status == 201
     assert task["title"] == "Review samples"
     status, listed = _json(engine, "GET", "/tasks")
@@ -66,13 +54,7 @@ def test_task_board(tmp_path: Path) -> None:
     assert status == 503
     assert closed == {"error": "closed"}
     engine.reset_scenario()
-    status, updated = _json(
-        engine,
-        "PATCH",
-        "/tasks/2",
-        b'{"done": true}',
-        {"Content-Type": "application/json"},
-    )
+    status, updated = _json(engine, "PATCH", "/tasks/2", b'{"done": true}', {"Content-Type": "application/json"})
     assert status == 200
     assert updated["done"] is True
     assert updated["title"] == "Review samples"
@@ -92,22 +74,10 @@ def test_checkout(tmp_path: Path) -> None:
     assert (status_done, third) == (410, {"error": "Sequence exhausted"})
     missing, _ = _json(engine, "POST", "/payments", b"{}", {"Content-Type": "application/json"})
     assert missing == 404
-    audit_status, _ = _json(
-        engine,
-        "POST",
-        "/audit",
-        b'{"id": "9", "card": "4242"}',
-        {"Content-Type": "application/json"},
-    )
+    audit_status, _ = _json(engine, "POST", "/audit", b'{"id": "9", "card": "4242"}', {"Content-Type": "application/json"})
     assert audit_status == 503
     assert engine.store.list_records("audits") == []
-    status, orders = _json(
-        engine,
-        "POST",
-        "/orders",
-        b'{"id": "101", "sku": "poster", "qty": 2}',
-        {"Content-Type": "application/json"},
-    )
+    status, orders = _json(engine, "POST", "/orders", b'{"id": "101", "sku": "poster", "qty": 2}', {"Content-Type": "application/json"})
     assert status == 201
     reloaded = ApiEngine(load_project(tmp_path / "checkout"))
     assert any(item["id"] == "101" for item in reloaded.store.list_records("orders"))

@@ -5,18 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from lupaxa.ghostport.config.includes import inside, resolve_fixture
-from lupaxa.ghostport.config.models import (
-    ActionDef,
-    ApiIdentity,
-    ManagementConfig,
-    ResolvedProject,
-    ResponseDef,
-    RouteDef,
-    RuntimeConfig,
-    ScenarioDef,
-    ServerConfig,
-    StateDef,
-)
+from lupaxa.ghostport.config.models import ActionDef, ApiIdentity, ManagementConfig, ResolvedProject, ResponseDef, RouteDef, RuntimeConfig, ScenarioDef, ServerConfig, StateDef
 from lupaxa.ghostport.config.paths import compile_path, path_shape
 
 _TEXT_SUFFIXES = {".json", ".txt", ".text", ".csv", ".xml", ".html", ".md", ".yaml", ".yml"}
@@ -65,16 +54,7 @@ def assemble(
         for index, route in enumerate(routes)
     )
     return ResolvedProject(
-        version=version,
-        api=api,
-        server=server,
-        routes=numbered,
-        scenarios=tuple(scenarios),
-        state=state,
-        runtime=runtime,
-        management=management,
-        project_root=root,
-        fixtures=tuple(fixtures),
+        version=version, api=api, server=server, routes=numbered, scenarios=tuple(scenarios), state=state, runtime=runtime, management=management, project_root=root, fixtures=tuple(fixtures)
     )
 
 
@@ -92,19 +72,12 @@ def _routes(routes: list[RouteDef], errors: list[str]) -> None:
         signature = (route.method, path_shape(route.path), route.match)
         previous = shapes.get(signature)
         if previous is not None:
-            errors.append(
-                f"Routes {previous!r} and {route.id!r} have the same method, path, and match."
-            )
+            errors.append(f"Routes {previous!r} and {route.id!r} have the same method, path, and match.")
         else:
             shapes[signature] = route.id
 
 
-def _scenarios(
-    scenarios: list[ScenarioDef],
-    routes: list[RouteDef],
-    runtime: RuntimeConfig,
-    errors: list[str],
-) -> None:
+def _scenarios(scenarios: list[ScenarioDef], routes: list[RouteDef], runtime: RuntimeConfig, errors: list[str]) -> None:
     ids = {route.id for route in routes}
     seen: set[str] = set()
     for scenario in scenarios:
@@ -114,9 +87,7 @@ def _scenarios(
         overridden: set[str] = set()
         for override in scenario.overrides:
             if override.route in overridden:
-                errors.append(
-                    f"Scenario {scenario.id}: route {override.route!r} is overridden twice."
-                )
+                errors.append(f"Scenario {scenario.id}: route {override.route!r} is overridden twice.")
             overridden.add(override.route)
             if override.route not in ids:
                 errors.append(f"Scenario {scenario.id}: unknown route {override.route!r}.")
@@ -124,12 +95,7 @@ def _scenarios(
         errors.append(f"runtime.scenario: unknown scenario {runtime.scenario!r}.")
 
 
-def _actions(
-    routes: list[RouteDef],
-    scenarios: list[ScenarioDef],
-    state: StateDef,
-    errors: list[str],
-) -> None:
+def _actions(routes: list[RouteDef], scenarios: list[ScenarioDef], state: StateDef, errors: list[str]) -> None:
     collections = {item.name: item for item in state.collections}
     values = {item.name for item in state.values}
     names = set(collections) | values
@@ -157,27 +123,16 @@ def _actions(
             errors.append(f"{where}: value {action.resource!r} is not defined.")
 
 
-def _fixtures(
-    routes: list[RouteDef],
-    scenarios: list[ScenarioDef],
-    runtime: RuntimeConfig,
-    root: Path,
-    server: ServerConfig,
-    errors: list[str],
-) -> list[str]:
+def _fixtures(routes: list[RouteDef], scenarios: list[ScenarioDef], runtime: RuntimeConfig, root: Path, server: ServerConfig, errors: list[str]) -> list[str]:
     limit = server.max_request_body
     found: list[str] = []
     responses: list[tuple[str, ResponseDef]] = [("runtime.unmatched", runtime.unmatched)]
     for route in routes:
-        responses.extend(
-            _route_responses(f"Route {route.id}", route.response, route.sequence, route.exhaustion)
-        )
+        responses.extend(_route_responses(f"Route {route.id}", route.response, route.sequence, route.exhaustion))
     for scenario in scenarios:
         for override in scenario.overrides:
             label = f"Scenario {scenario.id} route {override.route}"
-            responses.extend(
-                _route_responses(label, override.response, override.sequence, override.exhaustion)
-            )
+            responses.extend(_route_responses(label, override.response, override.sequence, override.exhaustion))
     for where, response in responses:
         if response.file is None:
             continue
@@ -187,20 +142,13 @@ def _fixtures(
         found.append(response.file)
         size = path.stat().st_size
         if size > limit:
-            errors.append(
-                f"{where}: fixture {response.file} is larger than max_request_body ({limit})."
-            )
+            errors.append(f"{where}: fixture {response.file} is larger than max_request_body ({limit}).")
         if response.template:
             _check_template_file(path, response.file, where, errors)
     return found
 
 
-def _route_responses(
-    where: str,
-    response: ResponseDef | None,
-    sequence: tuple[ResponseDef, ...] | None,
-    exhaustion: ResponseDef | None,
-) -> list[tuple[str, ResponseDef]]:
+def _route_responses(where: str, response: ResponseDef | None, sequence: tuple[ResponseDef, ...] | None, exhaustion: ResponseDef | None) -> list[tuple[str, ResponseDef]]:
     found: list[tuple[str, ResponseDef]] = []
     if response is not None:
         found.append((where, response))

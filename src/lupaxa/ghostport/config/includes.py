@@ -44,10 +44,7 @@ def read_document(path: Path) -> tuple[Any, str | None]:
     if path.suffix.lower() not in _SUFFIXES:
         return None, f"{path}: configuration files must be .yml, .yaml, or .json."
     try:
-        if path.suffix.lower() == ".json":
-            data = json.loads(text) if text.strip() else {}
-        else:
-            data = yaml.safe_load(text)
+        data = (json.loads(text) if text.strip() else {}) if path.suffix.lower() == ".json" else yaml.safe_load(text)
     except (yaml.YAMLError, json.JSONDecodeError, UnicodeError) as exc:
         return None, f"{path}: {exc}."
     if data is None:

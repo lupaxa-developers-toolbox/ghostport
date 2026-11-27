@@ -10,9 +10,7 @@ from typing import Any
 
 from lupaxa.ghostport.config.models import HistoryConfig
 
-SENSITIVE_HEADERS = frozenset(
-    {"authorization", "cookie", "set-cookie", "x-api-key", "proxy-authorization"}
-)
+SENSITIVE_HEADERS = frozenset({"authorization", "cookie", "set-cookie", "x-api-key", "proxy-authorization"})
 
 
 @dataclass(frozen=True)
@@ -78,10 +76,7 @@ class HistoryLog:
 
 
 def redact_headers(headers: dict[str, str]) -> dict[str, str]:
-    return {
-        key: "[redacted]" if key.casefold() in SENSITIVE_HEADERS else value
-        for key, value in headers.items()
-    }
+    return {key: "[redacted]" if key.casefold() in SENSITIVE_HEADERS else value for key, value in headers.items()}
 
 
 def capture_body(raw: bytes, config: HistoryConfig) -> tuple[str | None, bool]:
@@ -104,10 +99,7 @@ def capture_body(raw: bytes, config: HistoryConfig) -> tuple[str | None, bool]:
 
 def _redact(value: Any, hidden: set[str]) -> Any:
     if isinstance(value, dict):
-        return {
-            key: "[redacted]" if str(key).casefold() in hidden else _redact(item, hidden)
-            for key, item in value.items()
-        }
+        return {key: "[redacted]" if str(key).casefold() in hidden else _redact(item, hidden) for key, item in value.items()}
     if isinstance(value, list):
         return [_redact(item, hidden) for item in value]
     return value

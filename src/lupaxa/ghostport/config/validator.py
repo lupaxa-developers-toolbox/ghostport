@@ -134,10 +134,7 @@ def parse_behaviour(raw: Any, where: str, errors: list[str]) -> BehaviourDef:
     if "failure_status" in raw and (not is_int(failure) or not 100 <= failure <= 599):
         errors.append(f"{where}: failure_status must be an integer from 100 to 599.")
         failure = None
-    return BehaviourDef(
-        delay_ms=delay if is_int(delay) else None,
-        failure_status=failure if is_int(failure) else None,
-    )
+    return BehaviourDef(delay_ms=delay if is_int(delay) else None, failure_status=failure if is_int(failure) else None)
 
 
 def parse_match(raw: Any, where: str, errors: list[str]) -> MatchDef:
@@ -195,9 +192,7 @@ def parse_route(raw: Any, where: str, errors: list[str], index: int) -> RouteDef
         priority = 0
     modes = [name for name in ("response", "sequence", "action") if name in raw]
     if len(modes) != 1:
-        errors.append(
-            f"{where}: route {route_id} needs exactly one of response, sequence, or action."
-        )
+        errors.append(f"{where}: route {route_id} needs exactly one of response, sequence, or action.")
     sequence = None
     if "sequence" in raw:
         sequence = _sequence(raw.get("sequence"), f"{where}.sequence", errors)
@@ -218,13 +213,9 @@ def parse_route(raw: Any, where: str, errors: list[str], index: int) -> RouteDef
         path=str(path),
         priority=int(priority),
         match=parse_match(raw.get("match"), f"{where}.match", errors),
-        response=parse_response(raw.get("response"), f"{where}.response", errors)
-        if "response" in raw
-        else None,
+        response=parse_response(raw.get("response"), f"{where}.response", errors) if "response" in raw else None,
         sequence=sequence,
-        action=parse_action(raw.get("action"), f"{where}.action", errors)
-        if "action" in raw
-        else None,
+        action=parse_action(raw.get("action"), f"{where}.action", errors) if "action" in raw else None,
         behaviour=parse_behaviour(raw.get("behaviour"), f"{where}.behaviour", errors),
         after_sequence=policy if policy in POLICIES else "repeat_last",
         exhaustion=exhaustion,
@@ -250,44 +241,27 @@ def parse_override(raw: Any, where: str, errors: list[str]) -> ScenarioOverride 
     if not isinstance(raw, dict):
         errors.append(f"{where}: override must be a mapping.")
         return None
-    unknown(
-        raw,
-        {"route", "response", "sequence", "action", "behaviour", "after_sequence", "exhaustion"},
-        where,
-        errors,
-    )
+    unknown(raw, {"route", "response", "sequence", "action", "behaviour", "after_sequence", "exhaustion"}, where, errors)
     route = raw.get("route")
     if not isinstance(route, str) or not route.strip():
         errors.append(f"{where}: override route must be a route id.")
         return None
     modes = [name for name in ("response", "sequence", "action") if name in raw]
     if len(modes) != 1:
-        errors.append(
-            f"{where}: override for {route} needs exactly one of response, sequence, or action."
-        )
-    sequence = (
-        _sequence(raw.get("sequence"), f"{where}.sequence", errors) if "sequence" in raw else None
-    )
+        errors.append(f"{where}: override for {route} needs exactly one of response, sequence, or action.")
+    sequence = _sequence(raw.get("sequence"), f"{where}.sequence", errors) if "sequence" in raw else None
     policy = raw.get("after_sequence")
     if policy is not None and policy not in POLICIES:
         errors.append(f"{where}: after_sequence must be repeat_last, loop, or error.")
         policy = None
     return ScenarioOverride(
         route=route,
-        response=parse_response(raw.get("response"), f"{where}.response", errors)
-        if "response" in raw
-        else None,
+        response=parse_response(raw.get("response"), f"{where}.response", errors) if "response" in raw else None,
         sequence=sequence,
-        action=parse_action(raw.get("action"), f"{where}.action", errors)
-        if "action" in raw
-        else None,
-        behaviour=parse_behaviour(raw.get("behaviour"), f"{where}.behaviour", errors)
-        if "behaviour" in raw
-        else None,
+        action=parse_action(raw.get("action"), f"{where}.action", errors) if "action" in raw else None,
+        behaviour=parse_behaviour(raw.get("behaviour"), f"{where}.behaviour", errors) if "behaviour" in raw else None,
         after_sequence=policy if isinstance(policy, str) and policy in POLICIES else None,
-        exhaustion=parse_response(raw.get("exhaustion"), f"{where}.exhaustion", errors)
-        if "exhaustion" in raw
-        else None,
+        exhaustion=parse_response(raw.get("exhaustion"), f"{where}.exhaustion", errors) if "exhaustion" in raw else None,
     )
 
 
@@ -325,9 +299,7 @@ def parse_scenarios(raw: Any, where: str, errors: list[str]) -> list[ScenarioDef
     return found
 
 
-def parse_state(
-    raw: Any, where: str, errors: list[str]
-) -> tuple[list[CollectionDef], list[ValueDef]]:
+def parse_state(raw: Any, where: str, errors: list[str]) -> tuple[list[CollectionDef], list[ValueDef]]:
     if raw is None:
         return [], []
     if not isinstance(raw, dict):
@@ -420,11 +392,7 @@ def parse_runtime(raw: Any, errors: list[str]) -> RuntimeConfig:
         if parsed is not None:
             unmatched = parsed
     return RuntimeConfig(
-        scenario=scenario,
-        state=_state_runtime(raw.get("state"), errors),
-        history=_history(raw.get("history"), errors),
-        unmatched=unmatched,
-        behaviour=_runtime_behaviour(raw.get("behaviour"), errors),
+        scenario=scenario, state=_state_runtime(raw.get("state"), errors), history=_history(raw.get("history"), errors), unmatched=unmatched, behaviour=_runtime_behaviour(raw.get("behaviour"), errors)
     )
 
 
@@ -480,9 +448,7 @@ def _sequence(raw: Any, where: str, errors: list[str]) -> tuple[ResponseDef, ...
     return tuple(items)
 
 
-def _collection(
-    name: str, body: dict[str, Any], where: str, errors: list[str]
-) -> CollectionDef | None:
+def _collection(name: str, body: dict[str, Any], where: str, errors: list[str]) -> CollectionDef | None:
     unknown(body, {"type", "key", "records"}, where, errors)
     key = body.get("key")
     if not isinstance(key, str) or not key.strip():
@@ -581,12 +547,7 @@ def _history(raw: Any, errors: list[str]) -> HistoryConfig:
     if not isinstance(raw, dict):
         errors.append("runtime.history: must be a mapping.")
         return HistoryConfig()
-    unknown(
-        raw,
-        {"enabled", "max_entries", "capture_bodies", "max_body_bytes", "redact_fields"},
-        "runtime.history",
-        errors,
-    )
+    unknown(raw, {"enabled", "max_entries", "capture_bodies", "max_body_bytes", "redact_fields"}, "runtime.history", errors)
     enabled = raw.get("enabled", True)
     capture = raw.get("capture_bodies", True)
     if not isinstance(enabled, bool):

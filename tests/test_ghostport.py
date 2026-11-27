@@ -45,13 +45,7 @@ def _write(directory: Path, name: str, text: str) -> Path:
     return path
 
 
-def _call(
-    engine: ApiEngine,
-    method: str,
-    path: str,
-    body: bytes = b"",
-    headers: dict[str, str] | None = None,
-):
+def _call(engine: ApiEngine, method: str, path: str, body: bytes = b"", headers: dict[str, str] | None = None):
     return engine.handle(Incoming(method, path, {}, headers or {}, body))
 
 
@@ -237,15 +231,7 @@ runtime:
 """,
     )
     engine = ApiEngine(load_project(path))
-    created = engine.handle(
-        Incoming(
-            "POST",
-            "/users",
-            {},
-            {"Content-Type": "application/json"},
-            b'{"id": 2, "name": "Bob"}',
-        )
-    )
+    created = engine.handle(Incoming("POST", "/users", {}, {"Content-Type": "application/json"}, b'{"id": 2, "name": "Bob"}'))
     assert created.status == 201
     engine.set_scenario("closed")
     closed = json.loads(_call(engine, "GET", "/users").body)
@@ -288,15 +274,7 @@ runtime:
 """,
     )
     first = ApiEngine(load_project(path))
-    first.handle(
-        Incoming(
-            "POST",
-            "/users",
-            {},
-            {"Content-Type": "application/json"},
-            b'{"id": "a", "name": "Ada"}',
-        )
-    )
+    first.handle(Incoming("POST", "/users", {}, {"Content-Type": "application/json"}, b'{"id": "a", "name": "Ada"}'))
     second = ApiEngine(load_project(path))
     assert second.store.list_records("users")[0]["name"] == "Ada"
     second.reset_state()

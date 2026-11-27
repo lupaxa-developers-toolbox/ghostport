@@ -29,9 +29,7 @@ def request_json(url: str, method: str = "GET", payload: Any = None, timeout: fl
             message = detail or exc.reason
         raise UsageError(message) from exc
     except urllib.error.URLError as exc:
-        raise GhostPortError(
-            f"Management interface is not reachable at {url}: {exc.reason}"
-        ) from exc
+        raise GhostPortError(f"Management interface is not reachable at {url}: {exc.reason}") from exc
     if not raw:
         return None
     return json.loads(raw.decode())

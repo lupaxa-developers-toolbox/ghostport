@@ -12,13 +12,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
 
-from lupaxa.ghostport.config.models import (
-    ActionDef,
-    ResolvedProject,
-    ResponseDef,
-    RouteDef,
-    ScenarioDef,
-)
+from lupaxa.ghostport.config.models import ActionDef, ResolvedProject, ResponseDef, RouteDef, ScenarioDef
 from lupaxa.ghostport.engine.history import HistoryEntry, HistoryLog, capture_body, redact_headers
 from lupaxa.ghostport.engine.router import compile_routes, match_route
 from lupaxa.ghostport.errors import TemplateError, UsageError
@@ -73,11 +67,7 @@ class SequenceBook:
 class ApiEngine:
     """Execute one resolved API. This object is independent of the HTTP server."""
 
-    def __init__(
-        self,
-        project: ResolvedProject,
-        sleeper: Callable[[float], None] = time.sleep,
-    ) -> None:
+    def __init__(self, project: ResolvedProject, sleeper: Callable[[float], None] = time.sleep) -> None:
         self.project = project
         self.store: Store = open_store(project)
         self.scenario_id = project.runtime.scenario
@@ -140,13 +130,7 @@ class ApiEngine:
     def _dispatch(self, incoming: Incoming, started: float) -> tuple[Outgoing, str | None]:
         if len(incoming.body) > self.project.server.max_request_body:
             return json_response(413, {"error": "Payload too large"}), None
-        found = match_route(
-            self._routes,
-            incoming.method,
-            incoming.path,
-            incoming.query,
-            incoming.headers,
-        )
+        found = match_route(self._routes, incoming.method, incoming.path, incoming.query, incoming.headers)
         if found is None:
             if incoming.method.upper() == "OPTIONS" and self.project.server.cors.enabled:
                 return _finish(Outgoing(204, {}, b""), "OPTIONS", True), None
@@ -165,20 +149,13 @@ class ApiEngine:
         with self._lock:
             effective = self._effective(route)
             if effective.behaviour.failure_status is not None:
-                outgoing = json_response(
-                    effective.behaviour.failure_status,
-                    {"error": "Simulated failure"},
-                )
+                outgoing = json_response(effective.behaviour.failure_status, {"error": "Simulated failure"})
             elif effective.sequence is not None:
                 outgoing = self._sequence(effective, incoming, params)
             elif effective.action is not None:
                 outgoing = self._action(effective.action, self._context(incoming, params))
             elif effective.response is not None:
-                outgoing = self._from_response(
-                    effective.response,
-                    self._context(incoming, params),
-                    True,
-                )
+                outgoing = self._from_response(effective.response, self._context(incoming, params), True)
             else:
                 outgoing = json_response(500, {"error": "Route has no response."})
         outgoing = _finish(outgoing, incoming.method, self.project.server.cors.enabled)
@@ -205,11 +182,7 @@ class ApiEngine:
         assert route.sequence is not None
         chosen = self.sequences.take(route.id, len(route.sequence), route.after_sequence)
         if chosen is None:
-            exhaustion = route.exhaustion or ResponseDef(
-                status=410,
-                json_body={"error": "Sequence exhausted"},
-                has_json=True,
-            )
+            exhaustion = route.exhaustion or ResponseDef(status=410, json_body={"error": "Sequence exhausted"}, has_json=True)
             return self._from_response(exhaustion, self._context(incoming, params), True)
         return self._from_response(route.sequence[chosen], self._context(incoming, params), True)
 
@@ -262,20 +235,10 @@ class ApiEngine:
         saved = self.store.get_record(action.resource, identity)
         return json_response(action.status or 200, saved if saved is not None else stored)
 
-    def _from_response(
-        self,
-        response: ResponseDef,
-        context: dict[str, Any],
-        allow_template: bool,
-    ) -> Outgoing:
+    def _from_response(self, response: ResponseDef, context: dict[str, Any], allow_template: bool) -> Outgoing:
         headers = dict(response.headers)
         if response.file is not None:
-            body, content_type = _file_body(
-                self.project.project_root,
-                response,
-                context,
-                allow_template,
-            )
+            body, content_type = _file_body(self.project.project_root, response, context, allow_template)
             headers.setdefault("Content-Type", content_type)
             return Outgoing(response.status, headers, body)
         if response.has_json:
@@ -293,10 +256,7 @@ class ApiEngine:
         scenario = self._scenarios.get(self.scenario_id)
         return {
             "path": params,
-            "query": {
-                key: values[0] if len(values) == 1 else values
-                for key, values in incoming.query.items()
-            },
+            "query": {key: values[0] if len(values) == 1 else values for key, values in incoming.query.items()},
             "headers": dict(incoming.headers),
             "body": _body_value(incoming),
             "state": self.store.snapshot(),
@@ -306,14 +266,7 @@ class ApiEngine:
             },
         }
 
-    def _remember(
-        self,
-        incoming: Incoming,
-        outgoing: Outgoing,
-        route_id: str | None,
-        started: float,
-        error: str | None,
-    ) -> None:
+    def _remember(self, incoming: Incoming, outgoing: Outgoing, route_id: str | None, started: float, error: str | None) -> None:
         try:
             body, truncated = capture_body(incoming.body, self.project.runtime.history)
             self.history.add(
@@ -355,21 +308,13 @@ def _finish(outgoing: Outgoing, method: str, cors: bool) -> Outgoing:
         body = b""
     if cors:
         headers.setdefault("Access-Control-Allow-Origin", "*")
-        headers.setdefault(
-            "Access-Control-Allow-Methods",
-            "GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS",
-        )
+        headers.setdefault("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS")
         headers.setdefault("Access-Control-Allow-Headers", "*")
     headers["Content-Length"] = str(len(body))
     return Outgoing(outgoing.status, headers, body)
 
 
-def _file_body(
-    root: Any,
-    response: ResponseDef,
-    context: dict[str, Any],
-    allow_template: bool,
-) -> tuple[bytes, str]:
+def _file_body(root: Any, response: ResponseDef, context: dict[str, Any], allow_template: bool) -> tuple[bytes, str]:
     assert response.file is not None
     path = (root / response.file).resolve()
     content_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"

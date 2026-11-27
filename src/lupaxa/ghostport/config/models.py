@@ -298,13 +298,7 @@ class RuntimeConfig:
     scenario: str = "normal"
     state: StateRuntime = field(default_factory=StateRuntime)
     history: HistoryConfig = field(default_factory=HistoryConfig)
-    unmatched: ResponseDef = field(
-        default_factory=lambda: ResponseDef(
-            status=404,
-            json_body={"error": "Not Found"},
-            has_json=True,
-        )
-    )
+    unmatched: ResponseDef = field(default_factory=lambda: ResponseDef(status=404, json_body={"error": "Not Found"}, has_json=True))
     behaviour: RuntimeBehaviour = field(default_factory=RuntimeBehaviour)
 
     def to_dict(self) -> dict[str, Any]:

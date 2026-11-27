@@ -77,9 +77,6 @@ class MemoryStore:
 
     def snapshot(self) -> dict[str, Any]:
         with self._lock:
-            body: dict[str, Any] = {
-                name: [copy.deepcopy(record) for record in item["records"]]
-                for name, item in self._collections.items()
-            }
+            body: dict[str, Any] = {name: [copy.deepcopy(record) for record in item["records"]] for name, item in self._collections.items()}
             body.update({name: copy.deepcopy(value) for name, value in self._values.items()})
             return body

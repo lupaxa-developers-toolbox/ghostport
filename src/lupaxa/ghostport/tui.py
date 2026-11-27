@@ -43,18 +43,10 @@ class GhostPortApp(App[None]):
         except Exception as exc:
             status.update(f"Management unavailable: {exc}")
             return
-        status.update(
-            f"{current['api']}  scenario {current['scenario']}  routes {current['routes']}"
-        )
+        status.update(f"{current['api']}  scenario {current['scenario']}  routes {current['routes']}")
         table.clear()
         for entry in history.get("entries", []):
-            table.add_row(
-                entry.get("timestamp", ""),
-                entry.get("method", ""),
-                entry.get("path", ""),
-                str(entry.get("status", "")),
-                entry.get("route") or "",
-            )
+            table.add_row(entry.get("timestamp", ""), entry.get("method", ""), entry.get("path", ""), str(entry.get("status", "")), entry.get("route") or "")
 
 
 def run_tui(base_url: str) -> None:
